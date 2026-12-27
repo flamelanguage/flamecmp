@@ -13,7 +13,7 @@ typedef enum {
     LEXER_FAIL = -2,
     PARSER_FAIL = -4,
 } status_t;
-
+typedef ssize_t isize;
 typedef size_t usize;
 typedef char i8;
 typedef short i16;
