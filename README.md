@@ -266,27 +266,39 @@ var variable_name = "without explicit type";
 ## Приложение A. Грамматика (на EBNF)
 
 ```EBNF
-Program = Node*
-Node    = DeclInstruction | ExecInstruction
+Statements       = [Statement]*
+Statement        = Declaration
+RuntimeStatement = VarDeclaration | If      | While | BraceScope | ParenScope | Try | Match | Expression
+Declaration      = Struct | Union | DeclareFunction | DeclareCoroutine | VarDeclaration | UsignNamespace
 
-DeclInstr = Struct  | Union | Using | Function   | Coroutine
-ExecInstr = VarDecl | If    | While | BraceScope | ParenScope | Try | Match | Expression
-
-Struct      = "struct" Privacy IsPacked Identifier (StructType | ';')
-IsPacked    = ["packed"]
-StructField = ((Identifier ':' Type) | Type) ['=' Expression]
-
-Privacy = ["public" / "private"]
+Access         = "public" | "private"
+Packed         = "packed"
+Inline         = "inline" | "noinline"
 
 Identifier = Name {'::' Name}
-Name = #буковки
+Name = #[A-Za-z_][A-Za-z_0-9]*
 
-Union     = "union" Privacy Identifier (UnionBody | ';')
-UnionBody = '{' [UnionType] {',' UnionType} '}'
+UniversalEntry = ( TypedIdent | Type ) [ '=' Expression ]
 
-VarDecl = "var" Identifier [':' Type] '=' Expression
+TypedIdent     = Identifier [':' Type]
 
-Type       = BufferType | Pointer | Reference | StructType | Tuple | TypeName | FnType
+Struct         = "struct" [ Access ] [ Packed ] Identifier ( '{ [ StructBody ] '}' | ';' )
+StructBody     = UniversalEntry [',' UniversalEntry]*
+
+Union          = "union" [ Access ] Identifier ( '{' [ UnionBody ] '}' | ';' )
+UnionBody      = TypedIdent [ ',' TypedIdent ]*
+
+VarDeclaration = 'var' TypedIdent [ '=' Expression ]
+
+DeclareFunction    = "fn" [ Access ] [ Inline ]  Identifier '(' [ UniversalEntry [',' UniversalEntry] ] ')' [ CallableReturnType ] ( CallableBody | ';' )
+DeclareCoroutine   = "co" [ Access ] [ Inline ]  Identifier '(' [ UniversalEntry [',' UniversalEntry] ] ')' [ CallableReturnType ] ( CallableBody | ';' )
+
+CallableReturnType = '->' Type
+CallableBody       = CallableStatetement | '{' [CallableStatement]* '}'
+CallableStatement  = Declaration | ReturnStatement
+
+ReturnStatement    = 'return' [ Expression ] [';']
+
 BufferType = '[' [Expression] ']' Type
 Pointer    = "'" Type
 Reference  = '&' Type
@@ -294,11 +306,11 @@ StructType = '{' [StructField] {',' StructField} '}'
 Tuple      = '(' [Type] (',' Type) ')'
 FnType     = "fn" '(' [Type] (',' Type) ')' ['->' Type]
 
-Match = "match" ValueMatch | UnionMatch
+Match = "match" ( ValueMatch | UnionMatch )
 
 ValueMatch        = '(' Expression ')' ValueMatchBody
 ValueMatchBody    = '{' ValuePatternMatch {ValuePatternMatch} '}'
-ValuePatternMatch = Expression '=>' ExecInstr
+ValuePatternMatch = Expression '=>' RuntimeStatement
 
 UnionMatch     = '[' Expression ']' UnionMatchBody
 UnionMatchBody = '{' UnionMatchBody {UnionMatchBody} '}'
@@ -306,23 +318,17 @@ UnionMatchBody = Type '=>' ExecInstr;
 
 Using = "using" ["namespace"] Identifier {',' Identifier} ';'
 
-Function     = "fn" Privacy Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
-Coroutine    = "co" Privacy Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
-FnRetType    = '->' Type
-FnParameters = [FnParameter] {',' FnParamter}
-FnParameter  = ((Identifier ':' Type) / Type) ['=' Expression]
-Inlining     = ["inline" | "noinline"]
 
-If    = "if" Condiition ExecInstr [Else]
+If    = "if" Condiition ExecInstr [ Else ]
 Else  = "else" ExecInstr
 While = "while" Condition ExecInstr
 
-Condition = VarDecl | Expression
+Condition = VarDeclaration | Expression
 
-BraceSceope = '{' {Node} '}'
+BraceScope = '{' {Node} '}'
 ParenScope  = '(' {Node} ')'
 
-Try   = "try" ExecInstr Catch
+Try   = "try" RuntimeStatement Catch
 Catch = "catch" '(' Identifier ')' UnionMatchBody
 
 Expression = ExprStep1 ';'
