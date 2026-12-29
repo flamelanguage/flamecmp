@@ -269,7 +269,7 @@ var variable_name = "without explicit type";
 Statements       = [Statement]*
 Statement        = Declaration
 RuntimeStatement = VarDeclaration | If      | While | BraceScope | ParenScope | Try | Match | Expression | Declaration
-Declaration      = Struct | Union | DeclareFunction | DeclareCoroutine | VarDeclaration | UsignNamespace
+Declaration      = Struct | Union | DeclareFunction | DeclareCoroutine | VarDeclaration | UsingNamespace
 
 Access         = "public" | "private"
 Packed         = "packed"
@@ -286,7 +286,7 @@ Struct         = "struct" [ Access ] [ Packed ] Identifier ( '{ [ StructBody ] '
 StructBody     = UniversalEntry [',' UniversalEntry]*
 
 Union          = "union" [ Access ] Identifier ( '{' [ UnionBody ] '}' | ';' )
-UnionBody      = TypedIdent [ ',' TypedIdent ]*
+UnionBody      = (Type | Identifier ':' Type) [ ',' (Type | Identifier ':' Type) ]*
 
 VarDeclaration = 'var' TypedIdent [ '=' Expression ]
 
@@ -297,7 +297,7 @@ CallableReturnType = '->' Type
 CallableBody       = CallableStatetement | '{' [CallableStatement]* '}'
 CallableStatement  = Declaration | ReturnStatement
 
-ReturnStatement    = 'return' [ Expression ] [';']
+ReturnStatement    = 'return' [ RuntimeStatement ]
 
 BufferType = '[' [Expression] ']' Type
 Pointer    = "'" Type
@@ -331,7 +331,7 @@ ParenScope  = '(' {Node} ')'
 Try   = "try" RuntimeStatement Catch
 Catch = "catch" '(' Identifier ')' UnionMatchBody
 
-Expression = ExprStep1 ';'
+Expression = ExprStep1
 
 ExprStep1     =  ExprAddEquals | ExprSubEquals |
                  ExprShlEquals | ExprShrEquals | ExprAndEquals | ExprOrEquals | ExprXorEquals |
