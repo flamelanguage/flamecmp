@@ -268,7 +268,7 @@ var variable_name = "without explicit type";
 ```EBNF
 Statements       = [Statement]*
 Statement        = Declaration
-RuntimeStatement = VarDeclaration | If      | While | BraceScope | ParenScope | Try | Match | Expression
+RuntimeStatement = VarDeclaration | If      | While | BraceScope | ParenScope | Try | Match | Expression | Declaration
 Declaration      = Struct | Union | DeclareFunction | DeclareCoroutine | VarDeclaration | UsignNamespace
 
 Access         = "public" | "private"
