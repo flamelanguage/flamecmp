@@ -286,7 +286,8 @@ Struct         = "struct" [ Access ] [ Packed ] Identifier ( '{ [ StructBody ] '
 StructBody     = UniversalEntry [',' UniversalEntry]*
 
 Union          = "union" [ Access ] Identifier ( '{' [ UnionBody ] '}' | ';' )
-UnionBody      = (Type | Identifier ':' Type) [ ',' (Type | Identifier ':' Type) ]*
+UnionBody      = UnionStatement [ ',' UnionStatement ]*
+UnionStatement = (Type | Identifier ':' Type)
 
 VarDeclaration = 'var' TypedIdent [ '=' Expression ]
 
