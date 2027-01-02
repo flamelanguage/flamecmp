@@ -43,6 +43,7 @@ bool compare(Type* from, Type* to);
 Operand* analyzeVarDecl(Node* node) ;
 Vector analyzeParameters(Node* node);
 [[noreturn]] void analyzerError(const char* msg);
+Instruction* analyzeDeclInstr(Node* node);
 
 static struct {
     Type type;
@@ -2073,6 +2074,86 @@ void analyzeUsing(Node* node) {
     }
 }
 
+Operand* analyzeParenScope(Node* node) {
+    expectNode(node, NODE_TYPE_PAREN_SCOPE);
+
+    Operand* ret = malloc(sizeof(Operand));
+    ret->kind = OPERAND_KIND_PAREN_SCOPE;
+    ret->scope.instructions = vectorNew();
+    ret->scope.returns = NULL;
+
+    usize i = 0;
+    while (i < node->size) {
+        Node* child = getNode(node, 0);
+
+        if (child->type == NODE_TYPE_DECL_INSTR)
+            vectorPushBack(ret->scope.instructions, analyzeDeclInstr(child));
+
+        else if (child->type == NODE_TYPE_EXEC_INSTR) {
+            Operand* op = analyzeExecInstr(child);
+            Instruction* instr = malloc(sizeof(Instruction));
+            instr->kind = INSTRUCTION_KIND_OPERAND;
+            instr->operand = *op;
+            free(op);
+            ret->scope.returns = &instr->operand;
+
+            vectorPushBack(ret->scope.instructions, instr);
+        }
+
+        else
+            unexpectedNode(child);
+
+        i++;
+    }
+
+    if (!ret->scope.returns) {
+        ret->scope.returns = malloc(sizeof(Operand));
+        voidValue(ret->scope.returns);
+    }
+
+    return ret;
+}
+
+Operand* analyzeBraceScope(Node* node) {
+    expectNode(node, NODE_TYPE_BRACE_SCOPE);
+
+    Operand* ret = malloc(sizeof(Operand));
+    ret->kind = OPERAND_KIND_BRACE_SCOPE;
+    ret->scope.instructions = vectorNew();
+    ret->scope.returns = NULL;
+
+    usize i = 0;
+    while (i < node->size) {
+        Node* child = getNode(node, 0);
+
+        if (child->type == NODE_TYPE_DECL_INSTR)
+            vectorPushBack(ret->scope.instructions, analyzeDeclInstr(child));
+
+        else if (child->type == NODE_TYPE_EXEC_INSTR) {
+            Operand* op = analyzeExecInstr(child);
+            Instruction* instr = malloc(sizeof(Instruction));
+            instr->kind = INSTRUCTION_KIND_OPERAND;
+            instr->operand = *op;
+            free(op);
+            ret->scope.returns = &instr->operand;
+
+            vectorPushBack(ret->scope.instructions, instr);
+        }
+
+        else
+            unexpectedNode(child);
+
+        i++;
+    }
+
+    if (!ret->scope.returns) {
+        ret->scope.returns = malloc(sizeof(Operand));
+        voidValue(ret->scope.returns);
+    }
+
+    return ret;
+}
+
 Operand* analyzeNamespace(Node* node) {
     expectNode(node, NODE_TYPE_NAMESPACE);
 
@@ -2098,6 +2179,10 @@ Operand* analyzeExecInstr(Node* node) {
         return analyzeIf(child);
     else if (child->type == NODE_TYPE_NAMESPACE)
         return analyzeNamespace(child);
+    else if (child->type == NODE_TYPE_PAREN_SCOPE)
+        return analyzeParenScope(child);
+    else if (child->type == NODE_TYPE_BRACE_SCOPE)
+        return analyzeBraceScope(child);
     else
         unexpectedNode(child);
 }

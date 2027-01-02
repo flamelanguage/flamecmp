@@ -97,7 +97,9 @@ enum OperandKind {
     OPERAND_KIND_FIELD,
     OPERAND_KIND_CALL,
 
-    OPERAND_KIND_FUNCTION
+    OPERAND_KIND_FUNCTION,
+    OPERAND_KIND_PAREN_SCOPE,
+    OPERAND_KIND_BRACE_SCOPE
 };
 
 typedef struct VarDecl {
@@ -138,6 +140,11 @@ typedef struct Function {
     bool is_public, is_inline;
 } Function;
 
+typedef struct Scope {
+    Operand* returns;
+    Vector instructions; //std::vector<Instruction*>
+} Scope;
+
 typedef struct Operand {
     enum OperandKind kind;
     union {
@@ -152,6 +159,7 @@ typedef struct Operand {
         Call call;
         Field field;
         Function* function;
+        Scope scope;
 
         Operand* source_operand;
     };

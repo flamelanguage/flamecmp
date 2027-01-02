@@ -432,7 +432,7 @@ UnionMatch        = '[' Expression ']' UnionMatchBody
 UnionMatchBody    = '{' UnionPatternMatch {UnionPatternMatch} '}'
 UnionPatternMatch = Type '=>' ExecInstr
 
-Using     = "using" ["namespace"] Identifier {',' Identifier} ';'
+Using     = "using" ["namespace"] Identifier {',' Identifier}
 Namesapce = "namespace" Identifier BraceScope
 
 Function     = "fn" Access Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
