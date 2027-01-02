@@ -28,5 +28,8 @@ void vectorPopBack(Vector vec);
 void** vectorGet(Vector vec, usize index);
 usize vectorSize(Vector vec);
 void* vectorBack(Vector vec);
+void vectorAppend(Vector dest, Vector src);
+void vectorCopy(Vector* out_dest, Vector src);
+void vectorResize(Vector vec, usize size);
 
 #endif /*FLAME_UTILS_H*/

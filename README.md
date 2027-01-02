@@ -392,8 +392,8 @@ match [val] {
 Program = Node*
 Node    = DeclInstr | ExecInstr
 
-DeclInstr = Struct  | Union | Using | Function   | Coroutine
-ExecInstr = StmtVarDecl | If    | While | BraceScope | ParenScope | Try | Match | StmtExpression | Return
+DeclInstr = Struct      | Union | Using | Function   | Coroutine
+ExecInstr = StmtVarDecl | If    | While | BraceScope | ParenScope | Try | Match | StmtExpression | Return | Namespace
 
 Return    = 'return' StmtExpresssion 
 
@@ -402,26 +402,23 @@ OptionalInit      = ['=' Expression]
 NamedType         = Identifier ':' Type
 OptionalNamedType = NamedType | Type
 
-Struct      = "struct" Access IsPacked Identifier (StructType | ';')
-IsPacked    = ["packed"]
-StructField = OptionalNamedType OptionalInit
-
 Access = ["public" | "private"]
 
 Identifier = Name {'::' Name}
 Name = #буковки
 
-Union     = "union" Access Identifier (UnionBody | ';')
-UnionBody = '{' [OptionalNamedType] {',' OptionalNamedType} '}'
-
 VarDecl = "var" Identifier OptionalType '=' Expression
 StmtVarDecl = VarDecl ';'
 
-Type       = BufferType | Pointer | Reference | StructType | Tuple | TypeName | FnType
+Typedef = "type" Access Identifier Type
+
+Type       = BufferType | Pointer | Reference | StructType | PackedType | UnionType | Tuple | TypeName | FnType
 BufferType = '[' [Expression] ']' Type
 Pointer    = "'" Type
 Reference  = '&' Type
 StructType = '{' [StructField] {',' StructField} '}'
+PackedType = "packed" '{' [StructField] {',' StructField} '}'
+UnionType  = "union" '{' [OptionalNamedType] {',' OptionalNamedType} '}'
 Tuple      = '(' [Type] {',' Type} ')'
 FnType     = "fn" '(' FnParameters ')' [ FnRetType ]
 
@@ -435,7 +432,8 @@ UnionMatch        = '[' Expression ']' UnionMatchBody
 UnionMatchBody    = '{' UnionPatternMatch {UnionPatternMatch} '}'
 UnionPatternMatch = Type '=>' ExecInstr
 
-Using = "using" ["namespace"] Identifier {',' Identifier} ';'
+Using     = "using" ["namespace"] Identifier {',' Identifier}
+Namesapce = "namespace" Identifier BraceScope
 
 Function     = "fn" Access Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
 Coroutine    = "co" Access Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
@@ -444,11 +442,9 @@ FnParameters = [FnParameter] {',' FnParameter}
 FnParameter  = OptinalNamedType OptionalInit
 Inlining     = ["inline" | "noinline"]
 
-If    = "if" Condiition ExecInstr [Else]
+If    = "if" '(' Expression ')' ExecInstr [Else]
 Else  = "else" ExecInstr
-While = "while" Condition ExecInstr
-
-Condition = VarDecl | Expression
+While = "while" '(' Expression ')' ExecInstr
 
 BraceScope = '{' {Node} '}'
 ParenScope = '(' {Node} ')'
@@ -526,7 +522,7 @@ Call         = PostfixUnary '(' Args ')'
 
 Args = [Expression] {',' Expression}
 
-Value = StringLiteral | NumberLiteral | Identifier | ParenScope | BraceScope
+Value = StringLiteral | NumberLiteral | Identifier | ExecInstr
 StringLiteral = #"строка"
 NumberLiteral = #циферки
 

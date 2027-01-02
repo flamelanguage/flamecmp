@@ -6,6 +6,9 @@
 
 //Forward declarations
 typedef struct Type Type;
+typedef struct Expression Expression;
+typedef struct Instruction Instruction;
+typedef struct Operand Operand;
 
 enum PrimitiveType {
     PT_i1 = 0,
@@ -69,54 +72,118 @@ enum Operation {
     OPERATION_DIV,
     OPERATION_MOD,
 
-    OPERATION_UNARY_GET_ADDRESS,
-    OPERATION_UNARY_PRE_INC,
-    OPERATION_UNARY_PRE_DEC,
-    OPERATION_UNARY_CALL,
-    OPERATION_UNARY_GET_FIELD,
-    OPERATION_UNARY_GET_ELEMENT,
-    OPERATION_UNARY_DEREFERENCE,
-
-    OPERATION_VALUE_STRING,
-    OPERATION_VALUE_NUMBER,
-    OPERATION_VALUE_LOGIC
+    OPERATION_VALUE
 };
 
 typedef struct Context {
     UnorderedMap types; //std::unordered_map<char*, Type*>
 } Context;
 
+enum OperandKind {
+    OPERAND_KIND_VAR_DECL,
+    OPERAND_KIND_IF,
+    OPERAND_KIND_EXPRESSION,
+    OPERAND_KIND_VOID_VALUE,
+    OPERAND_KIND_STRING,
+    OPERAND_KIND_NUMBER,
+    OPERAND_KIND_VARIABLE,
+    OPERAND_KIND_LOGIC,
+
+    OPERAND_KIND_PRE_DEC,
+    OPERAND_KIND_PRE_INC,
+    OPERAND_KIND_ADDRESS,
+    OPERAND_KIND_DEREFERENCE,
+    OPERAND_KIND_ELEMENT,
+    OPERAND_KIND_FIELD,
+    OPERAND_KIND_CALL,
+
+    OPERAND_KIND_FUNCTION,
+    OPERAND_KIND_PAREN_SCOPE,
+    OPERAND_KIND_BRACE_SCOPE
+};
+
+typedef struct VarDecl {
+    Vector name; //std::vector<const char*>
+    Type* type;
+    Operand* init;
+} VarDecl;
+
+typedef struct If {
+    Operand* condition;
+    Operand* if_true;
+    Operand* if_false;
+} If;
+
+typedef struct Call {
+    Operand* operand;
+    Vector args; //std::vector<Expression*>
+} Call;
+
+typedef struct Field {
+    Operand* operand;
+    Vector name; //std::vector<const char*>
+} Field;
+
 typedef struct Expression {
-    union {
-        struct Expression* op1;
-        const char* string;
-        const char* number;
-        bool logic;
-    };
+    Operand* op1;
     enum Operation operation;
-    union {
-        struct Expression* op2;
-        Vector args; //std::vector<Expression*>
-        const char* name;
-    };
+    Operand* op2;
 
     Type* type;
 } Expression;
+
+typedef struct Function {
+    Vector parameters;
+    Type* returns;
+    Operand* body;
+
+    bool is_public, is_inline;
+} Function;
+
+typedef struct Scope {
+    Operand* returns;
+    Vector instructions; //std::vector<Instruction*>
+} Scope;
+
+typedef struct Operand {
+    enum OperandKind kind;
+    union {
+        const char* string;
+        const char* number;
+        Vector variable; //std::vector<const char*>
+        bool logic;
+
+        VarDecl var_decl;
+        If instr_if;
+        Expression expr;
+        Call call;
+        Field field;
+        Function* function;
+        Scope scope;
+
+        Operand* source_operand;
+    };
+
+    Type* type;
+} Operand;
 
 enum TypeKind {
     TYPE_KIND_PRIMITIVE,
     TYPE_KIND_REFERENCE,
     TYPE_KIND_POINTER,
     TYPE_KIND_STRUCT,
+    TYPE_KIND_PACKED,
+    TYPE_KIND_UNION,
     TYPE_KIND_BUFFER,
     TYPE_KIND_TUPLE,
-    TYPE_KIND_FN_TYPE
+    TYPE_KIND_FN_TYPE,
+    TYPE_KIND_NONE
 };
 
 typedef struct BufferType {
     bool is_num;
     union {
-        Expression* size;
+        Operand* size;
         usize num_size;
     };
     Type* source_type;
@@ -127,6 +194,17 @@ typedef struct StructType {
     Vector types;                     //std::vector<Type*>
     UnorderedMapUsize default_values; //std::unordered_map<usize, Expression*> - принимает индекс, выдаёт инициализацию
 } StructType;
+
+typedef struct UnionType {
+    UnorderedMap names; //std::unordered_map<const char*, usize> - выдаст индекс
+    Vector types;       //std::vector<Type*>
+} UnionType;
+
+typedef struct Parameter {
+    Vector name; //std::vector<const char*>
+    Type* type;
+    Operand* default_val;
+} Parameter;
 
 typedef struct FnType {
     Vector parameters; //std::vector<Parameter*>
@@ -142,37 +220,28 @@ typedef struct Type {
         BufferType buffer;              // BUFFER
         Vector tuple;                   // TUPLE     //std::vector<Type*>
         FnType fn_type;                 // FN_TYPE
+        UnionType union_type;
     };
 } Type;
 
-typedef struct VarDecl {
-    const char* name;
-    Type* type;
-    Expression* init;
-} VarDecl;
-
-typedef struct Instruction Instruction;
-
-typedef struct Function {
-    Vector parameters;
-    Type* returns;
-    Instruction* body;
-
-    bool is_public, is_inline;
-} Function;
+typedef struct While {
+    Operand* cond;
+    Operand* while_true;
+    Operand* if_false;
+} While;
 
 enum InstructionKind {
-    INSTRUCTION_KIND_VAR_DECL,
     INSTRUCTION_KIND_FUNCTION,
-    INSTRUCTION_KIND_EXPRESSION
+    INSTRUCTION_KIND_WHILE,
+    INSTRUCTION_KIND_OPERAND
 };
 
 typedef struct Instruction {
     enum InstructionKind kind;
     union {
-        VarDecl var_decl;
         Function function;
-        Expression expr;
+        While instr_while;
+        Operand operand;
     };
 } Instruction;
 
