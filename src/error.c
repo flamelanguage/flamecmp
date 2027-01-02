@@ -4,8 +4,8 @@
 
 #include "flame/option.h"
 
-[[noreturn]] void error(
-    const char* msg,
+void error(
+    char* msg,
     const char* str,
     usize line,
     usize col,

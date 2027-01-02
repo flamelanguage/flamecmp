@@ -21,11 +21,6 @@
 * [2.5.4. Бинарные динамические операции](#254-бинарные-динамические-операции)
 * [2.5.5. Смешанные динамические операции](#255-смешанные-динамические-операции)
 * [2.5.6. Приоритеты операций](#256-приоритеты-операций)
-* [2.6. Управляющие конструкции](#26-управляющие-конструкции)
-* [2.6.1 `if`](#261-if)
-* [2.6.2 `while`](#262-while)
-* [2.6.3 `match` по значению](#263-match-по-значению)
-* [2.6.4. `match` по типу](#264-match-по-типу)
 * [Приложение А. Грамматика (на EBNF)](#приложение-a-грамматика-на-ebnf)
 
 ## 1. Вступление
@@ -276,124 +271,14 @@ var variable_name = "without explicit type";
 `a + b + c -> (a + b) + c`). 11-операции группируются справа налево (Например:
 `a = b = c -> a = (b = c)`), и возвращают всегда правый операнд.
 
-### 2.6. Управляющие конструкции
-
-Управляющие конструкции - это синтаксические конструкции, которые направляют выполнение кода
-в завимости от условий. Все управляющие конструкции кроме циклов можно использовать как значение
-в выражениях.
-
-#### 2.6.1 `if`
-
-Управляющая конструкция `if` направляет выполнение кода в своё тело
-при выполнении условии. Иначе направит выполнение кода в заданный блок
-`else`. Задавать `else` необязательно. Если блок `else` не задан
-в случае невыполнения условии вернёт void-значение.
-
-**примеры**:
-
-```Flame
-if CONDITION BODY
-//Где CONDITION это условие, BODY это тело
-
-if CONDITION BODY else ELSE_BODY
-//Где ELSE_BODY это блок кода, который выполнится если условие - ложь
-
-var input_value = std::input();
-if input_value == "Hello" {
-    std::cout << "World";
-}
-else
-    std::cout << "Nothing";
-```
-
-#### 2.6.2 `while`
-
-Управляющая конструкция `while` исполняет своё тело до тех пор,
-пока условие истинно. Если цикл завершён условием (то есть условие перестало быть истинным)
-выполнится блок `else`.
-
-Выполнения тела `while` можно прервать инструкцией `break`. В этом случае
-блок `else` не выполнится, так как условие всё ещё истинно.
-
-Текущую итерацию цикла можно завершить инструкцией `continue`.
-Цикл продолжится с начала его тела если условие истинно,
-иначе выполенение передастся в `else` тело.
-
-**примеры**:
-
-```Flame
-var i: usize = 0;
-while (i < 10) {
-    if i == 5 {
-        std::cout << i;
-        break;
-    }
-    continue;
-
-    std::cout << "never"; //не исполнится никогда, continue завершает итерацию
-}
-```
-
-#### 2.6.3 `match` по значению
-
-Управляющая конструкция `match` по значению исполнит один из веток
-если сравниваемое значение равен ключу одного из веток в теле.
-Выполнится первая подходящая ветка, если их несколько.
-
-Можно задать ключ по умолчанию через `_`. Если ни один ключ не подошёл
-исполнится эта ветка. Если эта ветка не задана и ни один ключ не подошёл
-вернётся void-значение.
-
-**примеры**:
-
-```Flame
-var input_value = std::input();
-var i = 0;
-
-match (input_value) {
-    "Hello" => std::cout << " World"; //где "Hello" это ключ, инструкция правее => это тело ветки
-    "World" => {
-        std::cout << " Hello";
-        i++;
-    }
-    _ => std::cout << " Unknown";
-}
-```
-
-#### 2.6.4. `match` по типу
-
-Управляющая конструкция `match` по типу применим только для
-значения с типом с раскладокой `union`. Конструкция исполнит
-один из веток, если типы совместимы. Внутри ветки
-тип значения будет приравнён к ключу. Как ключ можно
-использовать как обычный тип, так и имя поля сравинваемого `union`.
-
-Можно задать ключ по умолчанию через `_`. Если ни один ключ не подошёл
-исполнится эта ветка. Если эта ветка не задана и ни один ключ не подошёл
-вернётся void-значение.
-
-**примеры**:
-
-```Flame
-var val = get();
-match [val] {
-    TypeFromUnion => std::cout << "from union";
-    i32 => std::cout << "type";
-
-    _ => {
-        std::cerr << "nothing";
-    }
-}
-```
-
 ## Приложение A. Грамматика (на EBNF)
 
 ```EBNF
 Program = Node*
 Node    = DeclInstr | ExecInstr
 
-DeclInstr = Struct      | Union | Using | Function   | Coroutine
-ExecInstr = StmtVarDecl | If    | While | BraceScope | ParenScope | Try | Match | StmtExpression | Return | Namespace
+DeclInstr = Struct  | Union | Using | Function   | Coroutine
+ExecInstr = StmtVarDecl | If    | While | BraceScope | ParenScope | Try | Match | StmtExpression | Return
 
 Return    = 'return' StmtExpresssion 
 
@@ -402,23 +287,26 @@ OptionalInit      = ['=' Expression]
 NamedType         = Identifier ':' Type
 OptionalNamedType = NamedType | Type
 
+Struct      = "struct" Access IsPacked Identifier (StructType | ';')
+IsPacked    = ["packed"]
+StructField = OptionalNamedType OptionalInit
+
 Access = ["public" | "private"]
 
 Identifier = Name {'::' Name}
 Name = #буковки
 
+Union     = "union" Access Identifier (UnionBody | ';')
+UnionBody = '{' [OptionalNamedType] {',' OptionalNamedType} '}'
+
 VarDecl = "var" Identifier OptionalType '=' Expression
 StmtVarDecl = VarDecl ';'
 
-Typedef = "type" Access Identifier Type
-
-Type       = BufferType | Pointer | Reference | StructType | PackedType | UnionType | Tuple | TypeName | FnType
+Type       = BufferType | Pointer | Reference | StructType | Tuple | TypeName | FnType
 BufferType = '[' [Expression] ']' Type
 Pointer    = "'" Type
 Reference  = '&' Type
 StructType = '{' [StructField] {',' StructField} '}'
-PackedType = "packed" '{' [StructField] {',' StructField} '}'
-UnionType  = "union" '{' [OptionalNamedType] {',' OptionalNamedType} '}'
 Tuple      = '(' [Type] {',' Type} ')'
 FnType     = "fn" '(' FnParameters ')' [ FnRetType ]
 
@@ -432,8 +320,7 @@ UnionMatch        = '[' Expression ']' UnionMatchBody
 UnionMatchBody    = '{' UnionPatternMatch {UnionPatternMatch} '}'
 UnionPatternMatch = Type '=>' ExecInstr
 
-Using     = "using" ["namespace"] Identifier {',' Identifier}
-Namesapce = "namespace" Identifier BraceScope
+Using = "using" ["namespace"] Identifier {',' Identifier} ';'
 
 Function     = "fn" Access Inlining Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
 Coroutine    = "co" Access Identifier '(' FnParameters ')' [FnRetType] (ExecInstr | ';')
@@ -442,9 +329,11 @@ FnParameters = [FnParameter] {',' FnParameter}
 FnParameter  = OptinalNamedType OptionalInit
 Inlining     = ["inline" | "noinline"]
 
-If    = "if" '(' Expression ')' ExecInstr [Else]
+If    = "if" Condiition ExecInstr [Else]
 Else  = "else" ExecInstr
-While = "while" '(' Expression ')' ExecInstr
+While = "while" Condition ExecInstr
+
+Condition = VarDecl | Expression
 
 BraceScope = '{' {Node} '}'
 ParenScope = '(' {Node} ')'
@@ -514,17 +403,15 @@ GetAddress = '&' Operand
 PreInc     = '++' Operand
 PreDec     = '--' Operand
 
-PostfixUnary = Call | GetField | GetElement | Dereference | Value
-Dereference  = PostfixUnary "'"
-GetElement   = PostfixUnary '[' Args ']'
-GetField     = PostfixUnary '.' Identifier
-Call         = PostfixUnary '(' Args ')'
+PostfixUnary = Value {ValueSuffix}
+ValueSuffix  = Dereference | GetElement | GetField | Call
+Dereference  = "'"
+GetElement   = '[' Expression {',' Expression} ']'
+GetField     = '.' Identifier
+Call         = '(' [Expression] {',' Expression} ')'
 
-Args = [Expression] {',' Expression}
-
-Value = StringLiteral | NumberLiteral | Identifier | ExecInstr
+Value = StringLiteral | NumberLiteral | TypeName | ParenExpr
 StringLiteral = #"строка"
 NumberLiteral = #циферки
-
 TypeName = Identifier
 ```
